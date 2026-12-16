@@ -38,6 +38,7 @@ python step1_webcam.py            # should show your webcam; press Q to quit
 | `game2_balloon_pop.py` | **Game 2:** pop balloons with your fingertip, avoid bombs, 30 s timer | 25 min |
 | `hand_tracker.py` | Helper used by step 3 + both games (open it to explain, don't type it) | — |
 | `live.py` | Optional: `python live.py <file>` restarts the file every time you save | — |
+| `gesture_controller.py` | **Bonus:** your hand is a joystick → arrow keys + pinch = SPACE. Plays ANY arrow-key game (Chrome Dino, Subway Surfers, racing). `python gesture_controller.py` | 15 min |
 
 ---
 
@@ -127,3 +128,4 @@ play on the projector, then say: *"By the end of today you'll build this."*
 
 - Colour tracking: `step3_color_tracker.py`, `game1_catch_color.py` (needs a brightly coloured object)
 - Face tracking: `step3_face_tracker.py`, `game1_catch_face.py` (OpenCV's built-in face detector)
+- Gesture controller with per-game profiles and swipes: `gesture_controller_profiles.py`
