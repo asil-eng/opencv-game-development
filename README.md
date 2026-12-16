@@ -7,6 +7,10 @@ playable games controlled by their hands. No objects or extra hardware needed.
 
 ## 1. Setup (send this to students BEFORE the session)
 
+👉 **Full step-by-step setup for Mac and Windows: [SETUP.md](SETUP.md)**
+
+Short version:
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
