@@ -129,3 +129,22 @@ play on the projector, then say: *"By the end of today you'll build this."*
 - Colour tracking: `step3_color_tracker.py`, `game1_catch_color.py` (needs a brightly coloured object)
 - Face tracking: `step3_face_tracker.py`, `game1_catch_face.py` (OpenCV's built-in face detector)
 - Gesture controller with per-game profiles and swipes: `gesture_controller_profiles.py`
+
+---
+
+## 8. Web version: hand control for any HTML game
+
+`web/gesture-control.js` adds hand control to **any keyboard web game**, with no changes to the game's code.
+
+1. Copy `web/gesture-control.js` next to the game's HTML file.
+2. Add one line just before `</body>`:
+   ```html
+   <script src="gesture-control.js"></script>
+   ```
+3. Open the game on **GitHub Pages**, or locally with `python -m http.server` → `http://localhost:8000`.
+   (Double-clicking the HTML file may block the camera.)
+
+Hand = joystick → arrow keys. Pinch = SPACE. Click the webcam box to reset the centre.
+Other keys and gestures: edit `SETTINGS` and `GESTURES` at the top of `gesture-control.js`.
+
+Try it: `web/demo-snake.html` is a normal keyboard Snake game with that one line added.
