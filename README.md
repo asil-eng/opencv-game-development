@@ -9,6 +9,8 @@ playable games controlled by their hands. No objects or extra hardware needed.
 
 👉 **Full step-by-step setup for Mac and Windows: [SETUP.md](SETUP.md)**
 
+👉 **How to push a project to GitHub and publish it with GitHub Pages: [GITHUB_GUIDE.md](GITHUB_GUIDE.md)**
+
 Short version:
 
 ```bash
