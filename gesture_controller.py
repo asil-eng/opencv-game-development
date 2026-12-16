@@ -14,7 +14,14 @@ How to play:
          left  -> LEFT arrow     right -> RIGHT arrow
          up    -> UP arrow       down  -> DOWN arrow
      The key is HELD while your hand is there, and let go when you come back.
-  4. Pinch (touch thumb + index finger)  -> SPACE
+  4. Hand gestures press other keys - see the GESTURES list below.
+     Pinch (touch thumb + index finger)  -> SPACE
+
+ADD YOUR OWN GESTURE in 2 steps:
+  1. Write a function that returns True when the hand makes your gesture
+     (see is_pinch, is_peace ... below for examples)
+  2. Add one line to the GESTURES list:   is_my_gesture: "x",
+  That's it - pressing, holding and releasing the key is automatic.
 
 Stop: click the webcam window and press Q (or Ctrl+C in the terminal).
 
@@ -37,10 +44,115 @@ PREVIEW_W = 480       # width of the small webcam window
 ARROWS = {"left": Key.left, "right": Key.right, "up": Key.up, "down": Key.down}
 
 
+# =====================================================================
+#  GESTURES - each function returns True while the hand makes that shape.
+#  Hand points: 0 = wrist, 4 = thumb tip, 8 = index tip, 12 = middle tip,
+#               16 = ring tip, 20 = pinky tip, 9 = middle of the palm
+# =====================================================================
 def is_pinch(hand):
     """Thumb tip (4) touching index tip (8)? Compared with hand size, so distance doesn't matter."""
     hand_size = math.dist(hand[0], hand[9])          # wrist -> middle of palm
-    return math.dist(hand[4], hand[8]) < hand_size * 0.35
+    touching = math.dist(hand[4], hand[8]) < hand_size * 0.35
+    index_out = math.dist(hand[8], hand[9]) > hand_size * 0.5   # not curled into a fist
+    return touching and index_out
+
+
+# ---------- helpers: which fingers are straight? ----------
+def fingers_up(hand):
+    """[index, middle, ring, pinky] -> True if that finger is straight.
+    A finger is straight when its tip is further from the wrist than its middle joint."""
+    return [math.dist(hand[tip], hand[0]) > math.dist(hand[pip], hand[0]) * 1.1
+            for tip, pip in [(8, 6), (12, 10), (16, 14), (20, 18)]]
+
+
+def fingers_folded(hand):
+    """Index, middle, ring and pinky all folded."""
+    return not any(fingers_up(hand))
+
+
+def thumb_out(hand):
+    """Thumb sticking out (not tucked into the palm)."""
+    return math.dist(hand[4], hand[9]) > math.dist(hand[3], hand[9]) * 1.1
+
+
+# ---------- ready-made gestures (map any of them in the GESTURES list) ----------
+def is_thumbs_up(hand):
+    """👍 Thumb pointing up, other 4 fingers folded."""
+    thumb_up = hand[4][1] < hand[3][1] < hand[2][1] and hand[4][1] < hand[5][1]
+    return thumb_up and fingers_folded(hand)
+
+
+def is_thumbs_down(hand):
+    """👎 Thumb pointing down, other 4 fingers folded."""
+    thumb_down = hand[4][1] > hand[3][1] > hand[2][1] and hand[4][1] > hand[17][1]
+    return thumb_down and fingers_folded(hand)
+
+
+def is_fist(hand):
+    """✊ All fingers folded, thumb tucked in."""
+    return fingers_folded(hand) and not thumb_out(hand)
+
+
+def is_open_palm(hand):
+    """✋ All 4 fingers straight."""
+    return all(fingers_up(hand))
+
+
+def is_point(hand):
+    """☝️ Only the index finger straight (and not pinching)."""
+    return fingers_up(hand) == [True, False, False, False] and not is_pinch(hand)
+
+
+def is_peace(hand):
+    """✌️ Index + middle straight."""
+    return fingers_up(hand) == [True, True, False, False]
+
+
+def is_three(hand):
+    """🤟 Index + middle + ring straight."""
+    return fingers_up(hand) == [True, True, True, False]
+
+
+def is_rock(hand):
+    """🤘 Index + pinky straight."""
+    return fingers_up(hand) == [True, False, False, True]
+
+
+def is_call_me(hand):
+    """🤙 Thumb + pinky out, the rest folded."""
+    return fingers_up(hand) == [False, False, False, True] and thumb_out(hand)
+
+
+def is_ok(hand):
+    """👌 Thumb touching index, other 3 fingers straight. (This also counts as a pinch!)"""
+    return is_pinch(hand) and fingers_up(hand)[1:] == [True, True, True]
+
+
+# =====================================================================
+#  GESTURE -> KEY.  Add one line here for every new gesture!
+#  Keys: a letter like "k", or Key.space, Key.enter, Key.shift, Key.esc ...
+# =====================================================================
+GESTURES = {
+    is_pinch: Key.space,
+
+    # Ready-made gestures. To use one: remove the # and type the key you want.
+    # is_thumbs_up:   "",        # 👍
+    # is_thumbs_down: "",        # 👎
+    # is_fist:        "",        # ✊
+    # is_open_palm:   "",        # ✋
+    # is_point:       "",        # ☝️
+    # is_peace:       "",        # ✌️
+    # is_three:       "",        # 🤟  (3 fingers)
+    # is_rock:        "",        # 🤘
+    # is_call_me:     "",        # 🤙
+    # is_ok:          "",        # 👌  (also counts as pinch)
+    #
+    # Example:  is_thumbs_up: "k",      or      is_fist: Key.enter,
+}
+
+
+def key_label(key):
+    return str(key).replace("Key.", "").upper() if not isinstance(key, str) else key.upper()
 
 
 def wanted_arrows(palm, centre, w, pressed):
@@ -71,20 +183,19 @@ def main():
         pass
 
     pressed = set()          # arrow keys currently held down
-    space_down = False
+    gestures_on = set()      # gesture functions whose key is currently held down
     centre = None
     recent_palms = []        # palm positions during the countdown (to find the centre)
     start = time.time()
     print(f"Click on your game window, then hold your hand still for {COUNTDOWN} seconds...")
 
     def release_all():
-        nonlocal space_down
         for name in list(pressed):
             keyboard.release(ARROWS[name])
         pressed.clear()
-        if space_down:
-            keyboard.release(Key.space)
-            space_down = False
+        for gesture in list(gestures_on):
+            keyboard.release(GESTURES[gesture])
+        gestures_on.clear()
 
     try:
         while True:
@@ -123,14 +234,17 @@ def main():
                     pressed.clear()
                     pressed.update(wanted)
 
-                    pinch = is_pinch(hand)
-                    if pinch and not space_down:
-                        keyboard.press(Key.space)
-                        space_down = True
-                        print("press SPACE")
-                    elif not pinch and space_down:
-                        keyboard.release(Key.space)
-                        space_down = False
+                    for gesture, key in GESTURES.items():                # every gesture in the list
+                        if not key:                                      # no key typed yet -> skip
+                            continue
+                        making_it = gesture(hand)
+                        if making_it and gesture not in gestures_on:     # gesture started -> press
+                            keyboard.press(key)
+                            gestures_on.add(gesture)
+                            print("press", key_label(key))
+                        elif not making_it and gesture in gestures_on:   # gesture ended -> release
+                            keyboard.release(key)
+                            gestures_on.discard(gesture)
 
             # ---------- 3. DRAW the preview ----------
             if hand:
@@ -148,8 +262,7 @@ def main():
                 msg, color = "Show your hand", (0, 0, 255)
             else:
                 keys = [n.upper() for n in ("up", "down", "left", "right") if n in pressed]
-                if space_down:
-                    keys.append("SPACE")
+                keys += [key_label(GESTURES[g]) for g in gestures_on]
                 msg, color = (" + ".join(keys) if keys else "centre"), (0, 255, 0)
 
             small = cv2.resize(frame, (PREVIEW_W, int(h * PREVIEW_W / w)))
